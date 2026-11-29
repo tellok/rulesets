@@ -263,6 +263,11 @@
   },
   {
     "mode": "regex",
+    "from": "^https://www\\.sis001\\.com/bbs/viewthread\\.php\\?(?:[^&#]*&)*?tid=([0-9]+)(?=&|#|$)",
+    "to": "https://www.sis001.com/bbs/thread-$1-1-1.html"
+  },
+  {
+    "mode": "regex",
     "from": "^https://www\\.sis001\\.com/forum/(.*)$",
     "to": "https://www.sis001.com/bbs/$1"
   },

@@ -40,7 +40,7 @@ class RewriteTests(unittest.TestCase):
         text, module = render('cinder_f271', self.rules)
         self.assertEqual(SOURCE.with_name('cinder_f271.list').read_text(), text)
         self.assertEqual(SOURCE.with_name('cinder_f271.sgmodule').read_text(), module)
-        self.assertEqual(len(self.rules), 57)
+        self.assertEqual(len(self.rules), 58)
         self.assertIn('[URL Rewrite]', text)
         self.assertFalse((ROOT / 'sing-box/cinder_f271.json').exists())
 
@@ -54,8 +54,8 @@ class RewriteTests(unittest.TestCase):
         pairs = {
             'https://ai.sis.la/bbs1/attachment.php?aid=4939020': 'https://www.sis001.com/bbs/attachment.php?aid=4939020',
             'https://ai.sis.la/bbs10/attachment.php?aid=4939020': 'https://ai.sis.la/bbs10/attachment.php?aid=4939020',
-            'https://www.sis001.com/forum/viewthread.php?tid=123&x=1': 'https://www.sis001.com/bbs/viewthread.php?tid=123&x=1',
-            'https://sis001.com/bbs/viewthread.php?tid=123': 'https://www.sis001.com/bbs/viewthread.php?tid=123',
+            'https://www.sis001.com/forum/viewthread.php?tid=123&x=1': 'https://www.sis001.com/bbs/thread-123-1-1.html',
+            'https://sis001.com/bbs/viewthread.php?tid=123': 'https://www.sis001.com/bbs/thread-123-1-1.html',
             'https://www.sis001.com/bbs/thread-123-1-25.html?x=1': 'https://www.sis001.com/bbs/thread-123-1-1.html?x=1',
             'https://www.sis001.com/forum/thread-123-1-25.html': 'https://www.sis001.com/bbs/thread-123-1-1.html',
             'https://www.sis001.com/bbs/thread-123-1-1.html?x=1': 'https://www.sis001.com/bbs/thread-123-1-1.html?x=1',
@@ -65,6 +65,24 @@ class RewriteTests(unittest.TestCase):
             with self.subTest(start=start):
                 self.assertEqual(chain(self.rules, start), target)
                 self.assertEqual(chain(self.rules, target), target)
+
+    def test_sis001_viewthread_matches_only_numeric_tid_parameter(self):
+        base = 'https://www.sis001.com/bbs/viewthread.php?'
+        expected = 'https://www.sis001.com/bbs/thread-12604073-1-1.html'
+        for query in (
+            'tid=12604073',
+            'tid=12604073&extra=page%3D1%26amp%3Bascdesc%3DDESC',
+            'extra=page%3D1%26amp%3Bascdesc%3DDESC&tid=12604073',
+            'page=2&tid=12604073&extra=x#reply',
+            'extra=x&&tid=12604073',
+        ):
+            self.assertEqual(chain(self.rules, base + query), expected)
+        for query in ('xtid=12604073', 'extra=%26tid=12604073', 'tid=12604073x',
+                      'tid=', 'x=1#frag&tid=12604073'):
+            self.assertEqual(chain(self.rules, base + query), base + query)
+        foreign = 'https://www.sis001.com.example/bbs/viewthread.php?tid=12604073'
+        self.assertEqual(chain(self.rules, foreign), foreign)
+        self.assertEqual(chain(self.rules, expected), expected)
 
     def test_sifang_first_page_normalization_and_no_redirect_loop(self):
         for suffix in ('0', '2', '3', '25', '103'):
